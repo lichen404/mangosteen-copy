@@ -1,0 +1,145 @@
+name: Deploy to Aliyun OSS (ossutil)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: # 允许手动触发
+
+env:
+  NODE_VERSION: '18'
+  PNPM_VERSION: '8'
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: ${{ env.PNPM_VERSION }}
+        
+    - name: Get pnpm store directory
+      shell: bash
+      run: |
+        echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+        
+    - name: Setup pnpm cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ env.STORE_PATH }}
+        key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-pnpm-store-
+        
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+      
+    - name: Build project
+      run: pnpm build
+      
+    - name: Verify build output
+      run: |
+        if [ ! -d "dist" ]; then
+          echo "❌ Build failed: dist directory not found"
+          exit 1
+        fi
+        echo "✅ Build successful, dist directory created"
+        ls -la dist/
+        
+    - name: Setup ossutil
+      run: |
+        # 下载ossutil64
+        wget -q https://gosspublic.alicdn.com/ossutil/1.7.18/ossutil64
+        chmod +x ossutil64
+        sudo mv ossutil64 /usr/local/bin/ossutil
+        ossutil --version
+        
+    - name: Configure ossutil
+      env:
+        OSS_ENDPOINT: ${{ secrets.OSS_ENDPOINT }}
+        OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
+        OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
+      run: |
+        # 配置ossutil
+        ossutil config -e $OSS_ENDPOINT -i $OSS_ACCESS_KEY_ID -k $OSS_ACCESS_KEY_SECRET
+          
+    - name: Upload to OSS
+      env:
+        OSS_BUCKET_NAME: ${{ secrets.OSS_BUCKET_NAME }}
+      run: |
+        echo "🚀 Starting upload to OSS bucket: $OSS_BUCKET_NAME"
+        
+        # 同步dist目录到OSS bucket，删除远程多余文件
+        ossutil sync dist/ oss://$OSS_BUCKET_NAME/ --delete --force
+        
+        # 设置index.html的Content-Type和缓存策略（禁用缓存）
+        ossutil set-meta oss://$OSS_BUCKET_NAME/index.html \
+          --meta Content-Type:text/html \
+          --meta Cache-Control:no-cache,no-store,must-revalidate \
+          --meta Pragma:no-cache \
+          --meta Expires:0 \
+          --update --recursive
+        
+        # 设置静态资源的缓存策略（长期缓存）
+        if [ -d "dist/assets" ]; then
+          echo "📦 Setting cache headers for assets"
+          ossutil set-meta oss://$OSS_BUCKET_NAME/assets/ \
+            --meta Cache-Control:max-age=31536000,immutable \
+            --update --recursive
+        fi
+        
+        echo "✅ Upload completed"
+        
+    - name: Configure bucket website
+      env:
+        OSS_BUCKET_NAME: ${{ secrets.OSS_BUCKET_NAME }}
+      run: |
+        echo "🔧 Configuring static website hosting"
+        ossutil website --method put \
+          oss://$OSS_BUCKET_NAME \
+          --index-document index.html \
+          --error-document index.html
+        echo "✅ Website configuration completed"
+        
+    - name: Set bucket policy (public read)
+      env:
+        OSS_BUCKET_NAME: ${{ secrets.OSS_BUCKET_NAME }}
+      run: |
+        echo "🔧 Setting bucket policy for public read access"
+        # 创建bucket policy JSON文件
+        cat > bucket-policy.json << EOF
+        {
+          "Version": "1",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": ["oss:GetObject"],
+              "Resource": ["acs:oss:*:*:$OSS_BUCKET_NAME/*"]
+            }
+          ]
+        }
+        EOF
+        
+        # 应用bucket policy
+        ossutil bucket-policy --method put oss://$OSS_BUCKET_NAME bucket-policy.json
+        rm bucket-policy.json
+        echo "✅ Bucket policy set successfully"
+        
+    - name: Deploy notification
+      env:
+        OSS_BUCKET_NAME: ${{ secrets.OSS_BUCKET_NAME }}
+        OSS_REGION: ${{ secrets.OSS_REGION }}
+      run: |
+        echo "🎉 Deploy completed successfully!"
+        echo "📱 Website URL: https://$OSS_BUCKET_NAME.oss-website-$OSS_REGION.aliyuncs.com"
+        echo "🔗 CDN URL (if configured): https://$OSS_BUCKET_NAME.$OSS_REGION.aliyuncs.com"
