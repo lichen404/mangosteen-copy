@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { defineComponent, reactive, ref } from "vue";
 import { MainLayout } from "../layouts/MainLayout";
 import { Icon } from "../shared/Icon";
@@ -79,13 +80,6 @@ const SignInPage = defineComponent({
       }
     };
 
-    const onError = (error: any) => {
-      if (error.response.status === 422) {
-        Object.assign(errors, error.response.data.errors);
-      }
-      throw error;
-    };
-
     const onClickSendValidationCode = async () => {
       disabled();
       Object.assign(errors, {
@@ -105,17 +99,25 @@ const SignInPage = defineComponent({
         enable();
         return;
       }
-      const res = await http
-        .post(
+      try {
+        await http.post(
           "/validation_codes",
           {
             email: formData.email,
           },
           { _autoLoading: true }
-        )
-        .catch(onError)
-        .finally(enable);
-      refValidationCode.value.startCount();
+        );
+        refValidationCode.value.startCount();
+      } catch (error) {
+        const response = isAxiosError<{ error?: string }>(error) ? error.response : undefined;
+        if (response?.status === 422) {
+          errors.email = ["请检查邮箱地址"];
+        } else if (response?.status !== 429) {
+          Toast.fail(response?.data?.error || "验证码发送失败，请稍后重试");
+        }
+      } finally {
+        enable();
+      }
     };
     return () => (
       <MainLayout>

@@ -121,6 +121,7 @@ if(DEBUG){
         }
       },
       (error) => {
+        if (!error.response) throw error;
         mock(error.response);
         if (error.response.status >= 400) {
           throw error;
@@ -155,7 +156,7 @@ http.instance.interceptors.response.use(
     return response;
   },
   (error: AxiosError) => {
-    if (error.response?.config._autoLoading) {
+    if (error.config?._autoLoading || error.response?.config._autoLoading) {
       Toast.clear();
     }
     throw error;
