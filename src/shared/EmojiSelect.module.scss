@@ -1,51 +1,68 @@
-.emojiList {
-    flex-grow: 1;
-    border: 1px solid var(--input-border-color);
-    border-radius: var(--input-radius);
-    font-size: 18px;
-    font-size: 14px;
-    &.error {
-      border-color: var(--error-color);
-    }
-    > nav {
-      display: flex;
-      flex-wrap: nowrap;
-      overflow: auto;
-      padding: 0 4px;
-      &::-webkit-scrollbar {
-        display: none;
-      }
-      > span {
-        flex-shrink: 0;
-        display: inline-block;
-        padding: 8px;
-        color: var(--emoji-nav-text);
-        &.selected {
-          color: var(--emoji-nav-text-selected);
-        }
-      }
-    }
-    > ol {
-      display: flex;
-      flex-wrap: wrap;
-      align-content: flex-start;
-      font-size: 22px;
-      line-height: 32px;
-      height: calc(32px * 12);
-      overflow: auto;
-      padding: 1px 4px;
-      &::-webkit-scrollbar {
-        display: none;
-      }
-      > li {
-        flex-shrink: 0;
-        flex-grow: 0;
-        width: 10%;
-        text-align: center;
-        &.selectedEmoji{
-          outline: 1px solid var(--button-bg);
-          border-radius: var(--input-radius);
-        }
-      }
+.picker {
+  min-width: 0;
+  border: 1px solid #e2deed;
+  border-radius: 12px;
+  background: white;
+  &.error {
+    border-color: var(--error-color);
+  }
+
+  button {
+    appearance: none;
+    min-width: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    color: #544e62;
+    &:focus-visible {
+      outline: 2px solid var(--main);
+      outline-offset: -2px;
     }
   }
+}
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: #f7f5fc;
+  border-radius: 12px 12px 0 0;
+  border-bottom: 1px solid #e9e5f1;
+  padding: 6px;
+  button {
+    font-size: 14px;
+    min-height: 40px;
+    &[aria-pressed="true"] {
+      background: var(--main);
+      color: white;
+      font-weight: 600;
+    }
+  }
+}
+
+.symbols {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 8px 6px;
+  gap: 4px 2px;
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 64px;
+    font-size: 12px;
+    line-height: 16px;
+    span {
+      font-size: 25px;
+      line-height: 30px;
+    }
+    &[aria-pressed="true"] {
+      color: var(--main);
+      background: #f1ebff;
+      box-shadow: inset 0 0 0 1.5px var(--main);
+      font-weight: 600;
+    }
+  }
+}

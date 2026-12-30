@@ -1,11 +1,11 @@
-import { defineComponent, PropType, reactive } from "vue";
+import { defineComponent, PropType, reactive, ref, watch } from "vue";
 import { MainLayout } from "../../layouts/MainLayout";
-import { Icon } from "../../shared/Icon";
 import { Tabs, Tab } from "../../shared/Tabs";
 import { InputPad } from "./InputPad";
 import s from "./ItemCreate.module.scss";
 import { Tags } from "./Tags";
-import { AxiosError } from "axios";
+import { useTags } from "../../shared/useTags";
+import { isAxiosError } from "axios";
 import { Dialog } from "vant";
 import { http } from "../../shared/Http";
 import { useRouter } from "vue-router";
@@ -32,16 +32,12 @@ export const ItemCreate = defineComponent({
       happen_at: [],
     });
     const router = useRouter();
-    const onError = (error: AxiosError<ResourceError>) => {
-      if (error.response?.status === 422) {
-        Dialog.alert({
-          title: "出错",
-          message: Object.values(error.response.data.errors).join("\n"),
-        });
-      }
-      throw error;
-    };
+    const groups = { expenses: useTags("expenses"), income: useTags("income") };
+    const selected = ref<number | string>();
+    let submitting = false;
+    watch(() => formData.kind, () => { selected.value = undefined; });
     const onSubmit = async () => {
+      if (submitting) return;
       Object.assign(errors, {
         kind: [],
         tag_ids: [],
@@ -83,13 +79,29 @@ export const ItemCreate = defineComponent({
         });
         return;
       }
-      await http
-        .post<Resource<Item>>("/items", formData, {
-          _mock: "itemCreate",
-          _autoLoading: true,
-        })
-        .catch(onError);
-      router.push("/items");
+      const item = { ...formData };
+      if (!item.kind) return;
+      submitting = true;
+      try {
+        const choice = selected.value;
+        const tagId = typeof choice === "string"
+          ? await groups[item.kind].savePreset(choice)
+          : choice;
+        if (formData.kind === item.kind && selected.value === choice) {
+          selected.value = tagId;
+        }
+        await http.post<Resource<Item>>("/items", {
+          ...item, tag_ids: tagId === undefined ? [] : [tagId],
+        }, {
+          _mock: "itemCreate", _autoLoading: true,
+        });
+        await router.push("/items");
+      } catch (error) {
+        const data = isAxiosError(error) ? error.response?.data : undefined;
+        Dialog.alert({ title: "记账失败", message: data?.error || "请检查金额、标签和时间后重试" });
+      } finally {
+        submitting = false;
+      }
     };
     return () => (
       <MainLayout class={s.layout}>
@@ -102,14 +114,14 @@ export const ItemCreate = defineComponent({
                 <Tabs v-model:selected={formData.kind} class={s.tabs}>
                   <Tab title="支出" value="expenses" class={s.tags_wrapper}>
                     <Tags
-                      kind="expenses"
-                      v-model:selected={formData.tag_ids![0]}
+                      group={groups.expenses}
+                      v-model:selected={selected.value}
                     />
                   </Tab>
                   <Tab title="收入" value="income" class={s.tags_wrapper}>
                     <Tags
-                      kind="income"
-                      v-model:selected={formData.tag_ids![0]}
+                      group={groups.income}
+                      v-model:selected={selected.value}
                     />
                   </Tab>
                 </Tabs>

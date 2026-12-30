@@ -8,7 +8,7 @@ import { Toast } from "vant";
 
 type GetConfig = Omit<AxiosRequestConfig, "params" | "url" | "method">;
 type PostConfig = Omit<AxiosRequestConfig, "url" | "data" | "method">;
-type PatchConfig = Omit<AxiosRequestConfig, "url" | "data">;
+type PutConfig = Omit<AxiosRequestConfig, "url" | "data">;
 type DeleteConfig = Omit<AxiosRequestConfig, "params">;
 
 export class Http {
@@ -37,12 +37,12 @@ export class Http {
   ) {
     return this.instance.request<R>({ ...config, url, data, method: "post" });
   }
-  patch<R = unknown>(
+  put<R = unknown>(
     url: string,
     data?: Record<string, JSONValue>,
-    config?: PatchConfig
+    config?: PutConfig
   ) {
-    return this.instance.request<R>({ ...config, url, data, method: "patch" });
+    return this.instance.request<R>({ ...config, url, data, method: "put" });
   }
   delete<R = unknown>(
     url: string,

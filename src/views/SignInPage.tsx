@@ -18,7 +18,7 @@ const SignInPage = defineComponent({
   setup(props, context) {
     const meStore = useMeStore();
     const formData = reactive({
-      email: "2725546002@qq.com",
+      email: "",
       code: "",
     });
     const errors = reactive<{
@@ -33,7 +33,6 @@ const SignInPage = defineComponent({
     const route = useRoute();
     const {
       ref: refDisabled,
-      toggle,
       on: disabled,
       off: enable,
     } = useBool(false);
@@ -69,18 +68,20 @@ const SignInPage = defineComponent({
             _mock: "session",
           })
           .catch((e) => {
-            Toast.fail(e.response.data.error);
+            Toast.fail(e.response?.data?.error || "请检查邮箱和验证码后重试");
           });
         if (response) {
           localStorage.setItem("jwt", response.data.jwt);
           const returnTo = route.query.return_to?.toString();
-          meStore.refreshMe();
+          await meStore.refreshMe();
+          if (!meStore.me) return Toast.fail("无法获取用户信息，请重新登录");
           router.push(returnTo || "/");
         }
       }
     };
 
     const onClickSendValidationCode = async () => {
+      if (refDisabled.value) return;
       disabled();
       Object.assign(errors, {
         email: [],
@@ -105,9 +106,10 @@ const SignInPage = defineComponent({
           {
             email: formData.email,
           },
-          { _autoLoading: true }
+          { timeout: 28000 }
         );
-        refValidationCode.value.startCount();
+        refValidationCode.value?.startCount();
+        Toast.success("验证码已发送，请查收邮件");
       } catch (error) {
         const response = isAxiosError<{ error?: string }>(error) ? error.response : undefined;
         if (response?.status === 422) {
@@ -134,6 +136,7 @@ const SignInPage = defineComponent({
                 <FormItem
                   label="邮箱地址"
                   type="text"
+                  disabled={refDisabled.value}
                   placeholder="请输入邮箱，然后点击发送验证码"
                   v-model={formData.email}
                   error={errors.email?.[0]}
@@ -149,7 +152,7 @@ const SignInPage = defineComponent({
                   onClick={onClickSendValidationCode}
                 />
                 <FormItem style={{ paddingTop: "96px" }}>
-                  <Button type="submit">登录</Button>
+                  <Button type="submit" disabled={refDisabled.value}>登录</Button>
                 </FormItem>
               </Form>
             </div>

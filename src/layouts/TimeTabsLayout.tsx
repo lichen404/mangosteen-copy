@@ -1,11 +1,11 @@
-import dayjs from "dayjs";
+import { ledgerTime, calendarDate, dateFormat } from "../shared/ledgerDate";
 import { PropType, defineComponent, reactive, ref } from "vue";
 import { Form, FormItem } from "../shared/Form";
 import { OverlayIcon } from "../shared/Overlay";
 import { MainLayout } from "./MainLayout";
 import s from "./TimeTabsLayout.module.scss";
 import { Tab, Tabs } from "../shared/Tabs";
-import { Overlay } from "vant";
+import { Toast, Overlay } from "vant";
 
 const component = defineComponent({
   props: {
@@ -36,33 +36,33 @@ export const TimeTabsLayout = defineComponent({
     },
   },
   setup(props, context) {
-    const refSelected = ref<"本月" | "上月" | "今年" | "自定义">("本月");
-    const day = dayjs();
-    const customTime = reactive([undefined, undefined]);
+    const refSelected = ref("本月");
+    const today = calendarDate(ledgerTime().format(dateFormat));
+    const month = today.startOf("month");
+    const year = today.startOf("year");
     const timeList = [
-      [
-        day.add(-1,"month").endOf("month").format("YYYY-MM-DD"),
-        day.endOf("month").add(1,"day").format("YYYY-MM-DD"),
-      ],
-      [
-        day
-          .add(-2, "month")
-          .endOf("month")
-          .format("YYYY-MM-DD"),
-        day.add(-1, "month").endOf("month").add(1, "day").format("YYYY-MM-DD"),
-      ],
-      [
-        day.add(-1,"year").endOf("year").format("YYYY-MM-DD"),
-        day.endOf("year").add(1, "day").format("YYYY-MM-DD"),
-      ],
-    ];
+      [month, month.add(1, "month")],
+      [month.subtract(1, "month"), month],
+      [year, year.add(1, "year")],
+    ].map(pair => pair.map(date => date.format(dateFormat)));
+    const customTime = reactive<string[]>([]);
     const refOverlayVisible = ref(false);
-    const tempTime = reactive([undefined, undefined]);
+    const tempTime = reactive<string[]>([]);
 
     const onSubmitCustomTime = (e: Event) => {
       e.preventDefault();
+      const [start, end] = tempTime;
+      if (!start || !end || start > end) {
+        Toast.fail("请选择有效的起止日期");
+        return;
+      }
+      const next = calendarDate(end).add(1, "day");
+      if (next.diff(calendarDate(start), "day") > 366) {
+        Toast.fail("时间范围不能超过366天");
+        return;
+      }
+      customTime.splice(0, 2, start, next.format(dateFormat));
       refOverlayVisible.value = false;
-      Object.assign(customTime, tempTime);
     };
 
     return () => (

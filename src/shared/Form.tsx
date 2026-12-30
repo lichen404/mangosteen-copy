@@ -1,5 +1,5 @@
 import { DatetimePicker, Popup } from "vant";
-import { computed, defineComponent, PropType, ref, VNode } from "vue";
+import { computed, defineComponent, onUnmounted, PropType, ref, VNode } from "vue";
 import { EmojiSelect } from "./EmojiSelect";
 import s from "./Form.module.scss";
 import dayjs from "dayjs";
@@ -50,6 +50,7 @@ export const FormItem = defineComponent({
       type: Number,
       default: 60,
     },
+    tagKind: String as PropType<Tag["kind"]>,
     disabled: Boolean,
   },
   emits: ["update:modelValue"],
@@ -59,9 +60,10 @@ export const FormItem = defineComponent({
     const count = ref<number>(props.countFrom);
     const isCounting = computed(() => !!timer.value);
 
+    onUnmounted(() => clearInterval(timer.value));
     const startCount = () => {
       timer.value = setInterval(() => {
-        if (count.value > 0) {
+        if (count.value > 1) {
           count.value -= 1;
         } else {
           clearInterval(timer.value);
@@ -76,6 +78,7 @@ export const FormItem = defineComponent({
         case "text":
           return (
             <input
+              disabled={props.disabled}
               value={props.modelValue}
               onInput={(e: any) =>
                 context.emit("update:modelValue", e.target.value)
@@ -100,7 +103,7 @@ export const FormItem = defineComponent({
                 onClick={props.onClick}
                 disabled={props.disabled || isCounting.value}
               >
-                {isCounting.value
+                {props.disabled ? "发送中…" : isCounting.value
                   ? `${count.value}秒后可重新发送`
                   : "发送验证码"}
               </Button>
@@ -114,7 +117,8 @@ export const FormItem = defineComponent({
               onUpdate:modelValue={(value) =>
                 context.emit("update:modelValue", value)
               }
-              class={[s.formItem, s.emojiList, s.error]}
+              kind={props.tagKind}
+              invalid={!!props.error}
             />
           );
         case "date":
@@ -131,7 +135,7 @@ export const FormItem = defineComponent({
               <Popup position="bottom" v-model:show={refDateVisible.value}>
                 <DatetimePicker
                   modelValue={
-                    props.modelValue ? new Date(props.modelValue) : new Date()
+                    props.modelValue ? dayjs(props.modelValue).toDate() : new Date()
                   }
                   type="date"
                   title="选择年月日"
@@ -166,9 +170,10 @@ export const FormItem = defineComponent({
       }
     });
     return () => {
+      const Label = props.type === "emojiSelect" ? "div" : "label";
       return (
         <div class={s.formRow}>
-          <label class={s.formLabel}>
+          <Label class={s.formLabel}>
             {props.label && <span class={s.formItem_name}>{props.label}</span>}
             <div class={s.formItem_value}>{content.value}</div>
             {
@@ -178,7 +183,7 @@ export const FormItem = defineComponent({
                 </span>
               </div>
             }
-          </label>
+          </Label>
         </div>
       );
     };

@@ -3,6 +3,7 @@ import { Icon } from "../../shared/Icon";
 import s from "./InputPad.module.scss";
 import { DatetimePicker, Popup } from "vant";
 import day from "dayjs";
+import { ledgerTime, dateFormat } from "../../shared/ledgerDate";
 
 export const InputPad = defineComponent({
   props: {
@@ -128,7 +129,7 @@ export const InputPad = defineComponent({
     const showDatePicker = () => (refDatePickerVisible.value = true);
     const hideDatePicker = () => (refDatePickerVisible.value = false);
     const setDate = (date: Date) => {
-      context.emit("update:happenAt", date.toISOString());
+      context.emit("update:happenAt", day(date).format(dateFormat) + "T00:00:00+08:00");
       hideDatePicker();
     };
     const refAmount = ref("0");
@@ -139,7 +140,7 @@ export const InputPad = defineComponent({
             <Icon name="date" class={s.icon} />
             <span>
               <span onClick={showDatePicker}>
-                {day(props.happenAt).format("YYYY-MM-DD")}
+                {ledgerTime(props.happenAt).format("YYYY-MM-DD")}
               </span>
               <Popup
                 position="bottom"
@@ -147,7 +148,7 @@ export const InputPad = defineComponent({
               >
                 <DatetimePicker
                   modelValue={
-                    props.happenAt ? new Date(props.happenAt) : new Date()
+                    props.happenAt ? day(ledgerTime(props.happenAt).format(dateFormat)).toDate() : new Date()
                   }
                   type="date"
                   title="选择年月日"

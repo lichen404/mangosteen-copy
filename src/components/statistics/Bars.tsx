@@ -4,7 +4,7 @@ import s from "./Bars.module.scss";
 export const Bars = defineComponent({
   props: {
     data: {
-      type: Array as PropType<{ tag: Tag; amount: number; percent: number }[]>,
+      type: Array as PropType<{ tag: Pick<Tag, "name" | "sign">; amount: number; percent: number }[]>,
     },
   },
   setup: (props, context) => {

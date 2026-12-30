@@ -1,4 +1,4 @@
-import { defineComponent, onMounted, PropType, ref } from "vue";
+import { defineComponent, PropType, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Icon } from "./Icon";
 import s from "./Overlay.module.scss";
@@ -17,27 +17,22 @@ export const Overlay = defineComponent({
     };
     const route = useRoute();
     const router = useRouter();
-    const me = ref<User>();
-    onMounted(async () => {
-      const response = await meStore.mePromise;
-      me.value = response?.data.resource;
-    });
     const onSignOut = async () => {
       await Dialog.confirm({
         title: "确认",
         message: "你真的要退出登录吗？",
       });
-      localStorage.removeItem("jwt");
-      router.push("/sign_in");
+      meStore.clearSession();
+      router.replace("/sign_in");
     };
     return () => (
       <>
         <div class={s.mask} onClick={close}></div>
         <div class={s.overlay}>
           <section class={s.currentUser}>
-            {me.value ? (
+            {meStore.me ? (
               <div>
-                <h2 class={s.email}>{me.value.email}</h2>
+                <h2 class={s.email}>{meStore.me.email}</h2>
                 <p onClick={onSignOut}>点击这里退出登录</p>
               </div>
             ) : (

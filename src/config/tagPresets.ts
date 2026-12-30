@@ -1,0 +1,30 @@
+// Only saved personal tags have a database ID.
+export const tagPresets: Record<Tag["kind"], ReadonlyArray<Pick<Tag, "name" | "sign">>> = {
+  expenses: [
+    { name: "餐饮", sign: "🍜" },
+    { name: "交通", sign: "🚇" },
+    { name: "购物", sign: "🛍️" },
+    { name: "日用", sign: "🧻" },
+    { name: "住房", sign: "🏠" },
+    { name: "饮品", sign: "☕" },
+    { name: "水果", sign: "🍎" },
+    { name: "娱乐", sign: "🎬" },
+    { name: "医疗", sign: "💊" },
+    { name: "水电", sign: "💡" },
+    { name: "通讯", sign: "📱" },
+    { name: "学习", sign: "📚" },
+    { name: "旅行", sign: "✈️" },
+    { name: "宠物", sign: "🐾" },
+  ],
+  income: [
+    { name: "工资", sign: "💰" },
+    { name: "奖金", sign: "🏆" },
+    { name: "兼职", sign: "💼" },
+    { name: "理财", sign: "📈" },
+    { name: "红包", sign: "🧧" },
+    { name: "退款", sign: "↩️" },
+    { name: "报销", sign: "🧾" },
+    { name: "闲置出售", sign: "📦" },
+    { name: "补贴", sign: "🪙" },
+  ],
+};

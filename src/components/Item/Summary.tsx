@@ -1,21 +1,12 @@
-import {
-  defineComponent,
-  onMounted,
-  PropType,
-  reactive,
-  ref,
-  watch,
-} from "vue";
+import { defineComponent, PropType } from "vue";
 import { Button } from "../../shared/Button";
 import { FloatButton } from "../../shared/FloatButton";
-import { http } from "../../shared/Http";
 import s from "./Summary.module.scss";
 import { Money } from "../../shared/Money";
 import { Datetime } from "../../shared/DateTime";
 import { Center } from "../../shared/Center";
 import { Icon } from "../../shared/Icon";
 import { RouterLink } from "vue-router";
-import { useAfterMe } from "../../hooks/useAfterMe";
 import { useItemStore } from "../../stores/useItemStore";
 
 export const Summary = defineComponent({
@@ -28,47 +19,7 @@ export const Summary = defineComponent({
     },
   },
   setup: (props, context) => {
-    const itemStore = useItemStore(["items", props.startDate, props.endDate])();
-    const { fetchItems, fetchNextPage } = itemStore;
-    useAfterMe(() => fetchItems(props.startDate, props.endDate));
-    watch(
-      () => [props.startDate, props.endDate],
-      () => {
-        itemStore.reset();
-        fetchItems(props.startDate, props.endDate);
-      }
-    );
-    const itemsBalance = reactive({
-      expenses: 0,
-      income: 0,
-      balance: 0,
-    });
-    const fetchItemsBalance = async () => {
-      if (!props.startDate || !props.endDate) {
-        return;
-      }
-      const response = await http.get(
-        "/items/balance",
-        {
-          happened_after: props.startDate,
-          happened_before: props.endDate,
-        },
-        { _mock: "itemIndexBalance" }
-      );
-      Object.assign(itemsBalance, response.data);
-    };
-    useAfterMe(fetchItemsBalance);
-    watch<any>(
-      () => [props.startDate, props.endDate],
-      () => {
-        Object.assign(itemsBalance, {
-          expenses: 0,
-          income: 0,
-          balance: 0,
-        });
-        fetchItemsBalance();
-      }
-    );
+    const { state: itemStore, fetchNextPage } = useItemStore(props);
     return () =>
       !props.startDate || !props.endDate ? (
         <div>请先选择时间范围</div>
@@ -79,15 +30,15 @@ export const Summary = defineComponent({
               <ul class={s.total}>
                 <li>
                   <span>收入</span>
-                  <Money value={itemsBalance.income} />
+                  <Money value={itemStore.balance.income} />
                 </li>
                 <li>
                   <span>支出</span>
-                  <Money value={itemsBalance.expenses} />
+                  <Money value={itemStore.balance.expenses} />
                 </li>
                 <li>
                   <span>净收入</span>
-                  <Money value={itemsBalance.balance} />
+                  <Money value={itemStore.balance.balance} />
                 </li>
               </ul>
               <ol class={s.list}>
@@ -122,9 +73,7 @@ export const Summary = defineComponent({
               <div class={s.more}>
                 {itemStore.hasMore ? (
                   <Button
-                    onClick={() =>
-                      fetchNextPage(props.startDate, props.endDate)
-                    }
+                    onClick={fetchNextPage}
                   >
                     加载更多
                   </Button>

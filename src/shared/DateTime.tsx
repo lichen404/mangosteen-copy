@@ -1,4 +1,4 @@
-import dayjs from 'dayjs'
+import { ledgerTime } from './ledgerDate'
 import { computed, defineComponent, PropType } from 'vue'
 export const Datetime = defineComponent({
   props: {
@@ -12,7 +12,7 @@ export const Datetime = defineComponent({
     },
   },
   setup: (props, context) => {
-    const toDisplay = computed(() => dayjs(props.value).format(props.format))
+    const toDisplay = computed(() => ledgerTime(props.value).format(props.format))
     return () => <div>{toDisplay.value}</div>
   },
 })
